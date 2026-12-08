@@ -1136,7 +1136,7 @@ ApplicationWindow {
             Button {
                 id: danger
                 objectName: "danger"
-                text: win.arg[4] || "OK"
+                property string label: win.arg[4] || "OK"   // not `text`: the style would draw it under contentItem
                 KeyNavigation.left: safe
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
@@ -1151,7 +1151,7 @@ ApplicationWindow {
                         implicitHeight: Kirigami.Units.iconSizes.small
                     }
                     Label {
-                        text: danger.text
+                        text: danger.label
                         color: Kirigami.Theme.negativeTextColor
                         font.bold: true
                     }
