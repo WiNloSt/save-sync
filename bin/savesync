@@ -2044,7 +2044,7 @@ def hook_after(app, title, exe, runner, prefix):
 def cmd_list(_args=None):
     reg = registry()
     if not reg:
-        say("No games yet. Launch a game from Heroic once and it shows up here.")
+        say("No games yet. Add a game in Heroic and play it once; it shows up here.")
         return
     for app, g in sorted(reg.items(), key=lambda x: x[1]["title"].lower()):
         mark = "confirmed" if g.get("confirmed") else "NOT confirmed"
@@ -2437,6 +2437,13 @@ def cmd_menu(_args=None):
     log("menu: closed")
 
 
+def unplayed_games(reg):
+    """Heroic library games save-sync hasn't seen launch yet: {app_name: title}."""
+    return {e["app_name"]: e.get("title") or e["app_name"]
+            for e in load_json(HEROIC_LIBRARY, {}).get("games", [])
+            if e.get("app_name") not in (MENU_APP, None) and e["app_name"] not in reg}
+
+
 def menu_main(gs):
     cloud = (settings().get("cloud") or {}).get("mode") == "worker"
     signed = session_status(timeout=4) if cloud else None
@@ -2444,13 +2451,17 @@ def menu_main(gs):
         reg = registry()
         games = sorted(reg.items(), key=lambda x: x[1]["title"].lower())
         items = [(f"game:{app}", f"{g['title']}  ·  {game_status(g)}") for app, g in games]
+        fresh = unplayed_games(reg)
+        items += [(f"new:{app}", f"{t}  ·  not played yet")
+                  for app, t in sorted(fresh.items(), key=lambda x: x[1].lower())]
         if signed in ("missing", "invalid"):
             items.append(("signin", "Sign in (saves aren't syncing)"))
         if any(g.get("save_paths") for g in reg.values()):
             items.append(("syncall", "Sync all games now"))
         items.append(("close", "Close"))
-        text = ("Choose a game." if reg else
-                "No games yet. Add one with Heroic's Add Game button and launch it once.")
+        text = ("Choose a game." if reg or fresh else
+                "No games yet. Add one with Heroic's Add Game button, then play it once so "
+                "save-sync can find its saves.")
         text += {"valid": f"\n\nSigned in on {DEVICE}.", "unknown": "\n\nOffline: syncing resumes when you're back.",
                  "missing": "\n\nThis device isn't signed in: saves are only backed up here.",
                  "invalid": "\n\nThis device was signed out: saves are only backed up here."}.get(signed, "")
@@ -2463,6 +2474,10 @@ def menu_main(gs):
             menu_sync([g for _, g in games], gs)
         elif pick.startswith("game:"):
             menu_game(pick[5:], gs)
+        elif pick.startswith("new:"):
+            menu_info("save-sync", f"{fresh.get(pick[4:], 'This game')} hasn't been played yet.\n\n"
+                      "Play it once from Heroic. save-sync then finds its save folder and "
+                      "starts backing it up.", gs)
 
 
 def menu_sign_in(gs):
