@@ -2056,6 +2056,52 @@ def cmd_list(_args=None):
             say(f"    suggested, not backed up: {p}")
 
 
+def deletable_title(title):
+    """True when BACKUPS / title is a folder of its own: not empty, not '.' or '..', no '/'."""
+    return bool(title) and title not in (".", "..") and "/" not in title and "\0" not in title
+
+
+def forget_game(app, delete_backups=False):
+    """Drop a game from save-sync (registry entry only). Backups, sync state and cloud copies
+    are keyed by title, so they stay: a game re-added under the same title picks up where
+    this one left off. `delete_backups` also clears the local backups and sync state, and
+    only when no other registered game shares the title. Heroic and the game's files are untouched.
+    Returns (title, deleted): deleted is True only when the local backups were removed."""
+    reg = registry()
+    title = reg[app]["title"]
+    if delete_backups and not deletable_title(title):
+        raise SystemExit("refusing to delete backups: the game's title is empty or looks like a path")
+    del reg[app]
+    deleted = delete_backups and not any(g["title"] == title for g in reg.values())
+    save_json(REGISTRY, reg)
+    if deleted:
+        for f in (base_file(title), pending_file(title), session_file(title)):
+            f.unlink(missing_ok=True)
+        shutil.rmtree(backup_dir(title), ignore_errors=True)
+    log(f"forget {app}: removed from save-sync" + (" (local backups deleted)" if deleted else ""))
+    try:                                   # last: the removal above stands even without Ludusavi
+        cmd_gen_config(quiet=True)
+    except (OSError, SystemExit) as e:
+        log(f"forget {app}: Ludusavi config not regenerated ({e}); run `savesync gen-config` later")
+    return title, deleted
+
+
+def cmd_forget(args):
+    delete_backups = "--delete-backups" in args
+    rest = [a for a in args if a != "--delete-backups"]
+    if len(rest) != 1:
+        raise SystemExit("usage: savesync forget <game> [--delete-backups]")
+    app = find_game(registry(), rest[0])
+    title, deleted = forget_game(app, delete_backups)
+    if deleted:
+        say(f"Removed {title} from save-sync and deleted its local backups. Cloud copies are kept.")
+    elif delete_backups:
+        say(f"Removed {title} from save-sync. Its local backups are kept: another game in "
+            "save-sync has the same title and uses them. Cloud copies are kept.")
+    else:
+        say(f"Removed {title} from save-sync. Local backups and cloud copies are kept.")
+
+
 def cmd_paths(args):
     if not args:
         raise SystemExit("usage: savesync paths <game> [--set P… | --add P | --detect]")
@@ -2463,6 +2509,7 @@ def menu_game(app, gs):
             items += [("sync", "Sync now"), ("restore", "Go back to an older save…")]
             if cloud:
                 items.append(("history", "History (which device saved when)"))
+        items.append(("forget", "Remove from save-sync…"))
         items.append(("back", "Back"))
         text = (f"{title}: {game_status(g)}\n\nSave folders:\n  "
                 + ("\n  ".join(tilde(p) for p in paths) if paths else "none yet"))
@@ -2482,6 +2529,13 @@ def menu_game(app, gs):
                 menu_restore(g, gs)
             elif pick == "history":
                 menu_history(g, gs)
+            elif pick == "forget":
+                if confirm(f"save-sync: {title}", f"Remove {title} from save-sync?",
+                           "It stops syncing and leaves this list. Backups and cloud copies are "
+                           "kept, and Heroic and the game's files are untouched. Playing it again "
+                           "adds it back.", "Keep it", "Remove", gs):
+                    forget_game(app)
+                    return
         except NoDialog:
             raise
         except Exception as e:
@@ -2642,7 +2696,7 @@ def cmd_doctor(_args=None):
 
 
 COMMANDS = {
-    "list": cmd_list, "paths": cmd_paths, "backup": cmd_backup,
+    "list": cmd_list, "forget": cmd_forget, "paths": cmd_paths, "backup": cmd_backup,
     "setup-heroic": cmd_setup_heroic, "unhook-heroic": cmd_unhook_heroic,
     "gen-config": cmd_gen_config, "doctor": cmd_doctor, "hook": cmd_hook, "sync": cmd_sync,
     "login": cmd_login, "devices": cmd_devices, "status": cmd_status, "update": cmd_update,

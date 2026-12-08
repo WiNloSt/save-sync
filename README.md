@@ -151,6 +151,7 @@ cloud:  R2 bucket, rclone crypt (names + contents encrypted); keys fetched per s
   - `savesync paths <game> --add <folder>`: add one
   - `savesync paths <game> --confirm`: accept what it found
   - `savesync paths <game> --detect`: forget it (and any "Not this one") and watch the next play again
+  - `savesync forget <game> [--delete-backups]`: remove a game from save-sync (also in the game's menu: Remove from save-sync). Backups and cloud copies stay unless `--delete-backups` (local only, and kept while another game has the same title)
 - **Gaming Mode:** add Heroic to Steam once (Add a Non-Steam Game), then launch games inside Heroic.
 - **Only Heroic sideloaded games for now.** GOG/Epic launches are logged and skipped.
 - **Backups:** `~/.local/share/save-sync/backups/<game>/`. Go back to one from the save-sync
