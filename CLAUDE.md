@@ -12,6 +12,13 @@ design, `docs/NOTES.md` the findings log, and `README.md` the user-facing docs.
   `Sim Game`). Never use the user's game titles, library, play times, hostnames, IP
   addresses or other personal details. Device logs contain such data, so review each diff
   and commit message before committing.
+- **Never print a game's name, in chat or anywhere else**: replies, notes,
+  docs, commit messages, test output, scratch files. Refer to a game by the first 3 letters
+  of its name only (e.g. `Spi`), and quote log lines or paths with the name cut down the same
+  way. Applies to titles read from device logs, Heroic's library and save folders too.
+- **Scope: save-sync only handles saves safely**. It doesn't fix how a game
+  launches (Heroic platform, wrappers, missing libraries). Those are recorded in
+  `.claude/findings.md` and done by hand if needed; don't automate them here.
 - Keep docs in step with behavior: `README.md` for commands, `docs/NOTES.md` for what was
   learned (incidents, measurements, verified mechanisms).
 - Every verified unit is carried to the finish line: run `finish-line` and do its steps (`.claude/context/finish.md`); a push to `main` deploys to every device (see self-update).
