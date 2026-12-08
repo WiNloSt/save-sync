@@ -14,8 +14,7 @@ design, `docs/NOTES.md` the findings log, and `README.md` the user-facing docs.
   and commit message before committing.
 - Keep docs in step with behavior: `README.md` for commands, `docs/NOTES.md` for what was
   learned (incidents, measurements, verified mechanisms).
-- Commit only when asked, and confirm before pushing: a push to `main` deploys to every
-  device (see self-update).
+- Every verified unit is carried to the finish line: run `finish-line` and do its steps (`.claude/context/finish.md`); a push to `main` deploys to every device (see self-update).
 
 ## Layout
 - `bin/savesync`: the whole host-side program (Python, stdlib only, `#!/usr/bin/python3`).
