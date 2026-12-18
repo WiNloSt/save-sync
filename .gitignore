@@ -9,3 +9,8 @@ __pycache__/
 .env.*
 .wrangler/
 node_modules/
+# notes stay local (they can name games); only the finish line is shared
+/.claude/*
+!/.claude/context/
+/.claude/context/*
+!/.claude/context/finish.md
